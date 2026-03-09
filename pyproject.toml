@@ -95,7 +95,7 @@ fastmcp = "==2.9.0"  # Pinned version for stability - MCP breaks frequently
 bleach = "^6.1.0"
 pathvalidate = "^3.2.0"
 fastapi = "^0.115.0"
-uvicorn = "^0.31.0"
+uvicorn = "^0.41.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.4.0"
