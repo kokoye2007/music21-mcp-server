@@ -333,17 +333,35 @@
   "configuration": {
     "claude_desktop": {
       "name": "music21-mcp-server",
-      "command": "python",
-      "args": ["-m", "music21_mcp.server_minimal"],
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"],
       "env": {
         "PYTHONPATH": "/path/to/music21-mcp-server/src"
+      }
+    },
+    "claude_code": {
+      "_comment": "Place in .claude/settings.json at project root",
+      "mcpServers": {
+        "music21": {
+          "command": "uv",
+          "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
+        }
+      }
+    },
+    "gemini_cli": {
+      "_comment": "Place in .gemini/settings.json at project root",
+      "mcpServers": {
+        "music21": {
+          "command": "uv",
+          "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_gemini"]
+        }
       }
     },
     "vscode": {
       "mcp.servers": {
         "music21": {
-          "command": "python",
-          "args": ["-m", "music21_mcp.server_minimal"]
+          "command": "uv",
+          "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
         }
       }
     }

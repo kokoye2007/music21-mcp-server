@@ -141,6 +141,7 @@ music21-analysis = "music21_mcp.launcher:main"
 
 # Individual interface entry points
 music21-mcp = "music21_mcp.server_minimal:main"
+music21-mcp-gemini = "music21_mcp.server_gemini:main"
 music21-http = "music21_mcp.adapters.http_adapter:main"
 music21-cli = "music21_mcp.adapters.cli_adapter:main"
 
@@ -246,6 +247,7 @@ module = [
     "music21_mcp.tools.*",
     "music21_mcp.adapters.*",
     "music21_mcp.server_minimal",
+    "music21_mcp.server_gemini",
     "music21_mcp.launcher",
 ]
 disallow_untyped_defs = false
@@ -312,7 +314,8 @@ omit = [
     "*/__init__.py",
     # Infrastructure files - tested via integration, not unit tests
     "*/health_check.py",           # Docker health check utility
-    "*/launcher.py",               # Multi-interface launcher 
+    "*/launcher.py",               # Multi-interface launcher
+    "*/server_gemini.py",          # Gemini MCP entry point
     "*/adapters/cli_adapter.py",   # CLI interface (tested via integration)
     "*/adapters/http_adapter.py",  # HTTP interface (tested via integration)
 ]

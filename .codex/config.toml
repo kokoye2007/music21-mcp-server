@@ -1,0 +1,3 @@
+[mcp_servers.music21]
+command = "uv"
+args = ["run", "--directory", "/home/kokoye2007/projects/git/2026/idea/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]

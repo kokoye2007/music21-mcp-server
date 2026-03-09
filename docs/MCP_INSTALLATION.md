@@ -1,243 +1,309 @@
-# MCP Registry Installation Guide - Music21 Analysis Server
+# MCP Installation Guide - Music21 Analysis Server
 
 ## Overview
 
-The Music21 MCP Server provides professional music analysis capabilities through the Model Context Protocol. This guide covers installation for various MCP-compatible applications.
+The Music21 MCP Server provides professional music analysis capabilities through the Model Context Protocol. Compatible with **Claude, Gemini, Codex, and Qwen**.
 
 ## Prerequisites
 
 - **Python**: 3.10 or higher
+- **UV**: Recommended package manager (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
 - **Operating System**: Windows, macOS, or Linux
 - **Memory**: Minimum 512MB RAM, recommended 2GB for large scores
-- **Storage**: 200MB for base installation, additional space for music files
 
 ## Quick Installation
 
-### Method 1: Direct Installation (Recommended)
+### Method 1: Clone and Install (Recommended)
 
 ```bash
-# Install directly from GitHub
-pip install git+https://github.com/brightlikethelight/music21-mcp-server.git
-
-# Configure music21 corpus (required for full functionality)
-python -m music21.configure
-```
-
-### Method 2: Clone and Install
-
-```bash
-# Clone the repository
 git clone https://github.com/brightlikethelight/music21-mcp-server.git
 cd music21-mcp-server
 
 # Install with UV (recommended)
-curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync
 
 # Or with pip
 pip install -r requirements.txt
 
-# Configure music21
+# Configure music21 corpus
 python -m music21.configure
 ```
 
-## MCP Application Configurations
+### Method 2: Direct Installation
 
-### Claude Desktop
+```bash
+pip install git+https://github.com/brightlikethelight/music21-mcp-server.git
+python -m music21.configure
+```
 
-Add the following configuration to your Claude Desktop config file:
+## MCP Configuration by Platform
 
-**Location**: `~/.config/claude-desktop/config.json` (Linux/macOS) or `%APPDATA%\Claude\config.json` (Windows)
+This server provides two entry points:
+
+| Entry Point | Module | Best For |
+|-------------|--------|----------|
+| **Standard** | `music21_mcp.server_minimal` | Claude Code, Claude Desktop, Codex, VS Code |
+| **Lazy-init** | `music21_mcp.server_gemini` | Gemini CLI, Qwen Code (faster startup) |
+
+> **Note**: Replace `/path/to/music21-mcp-server` with the actual path to your cloned repository in all examples below.
+
+---
+
+### Claude Code
+
+**Config file**: `.mcp.json` (project root, shared) or `~/.claude.json` (user-level)
+
+Add to `.mcp.json` in your project root:
 
 ```json
 {
   "mcpServers": {
-    "music21-analysis": {
-      "command": "python",
-      "args": ["-m", "music21_mcp.server_minimal"],
-      "env": {
-        "PYTHONPATH": "/path/to/music21-mcp-server/src"
-      }
+    "music21": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
     }
   }
 }
 ```
 
-**Note**: Replace `/path/to/music21-mcp-server/src` with the actual path to your installation.
+Or use the CLI:
 
-### VS Code with MCP Extension
+```bash
+claude mcp add music21 -- uv run --directory /path/to/music21-mcp-server python -m music21_mcp.server_minimal
+```
 
-1. Install the MCP extension for VS Code
-2. Add to your VS Code settings.json:
+**Scopes**:
+- `local` (default) — private to you, one project
+- `project` — shared via `.mcp.json` (version controlled)
+- `user` — available across all projects
+
+---
+
+### Claude Desktop
+
+**Config file**:
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+- Linux: `~/.config/claude-desktop/config.json`
 
 ```json
 {
-  "mcp.servers": {
-    "music21-analysis": {
+  "mcpServers": {
+    "music21": {
       "type": "stdio",
-      "command": "python",
-      "args": ["-m", "music21_mcp.server_minimal"],
-      "cwd": "/path/to/music21-mcp-server"
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
     }
   }
 }
 ```
 
-### Cursor IDE
+---
 
-Add to your Cursor configuration:
+### Gemini CLI
+
+**Config file**: `.gemini/settings.json` (project root) or `~/.gemini/settings.json` (user-level)
+
+```json
+{
+  "mcpServers": {
+    "music21": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_gemini"],
+      "timeout": 30000
+    }
+  }
+}
+```
+
+Uses `server_gemini` with lazy initialization — the core service only loads when the first tool is called, making tool discovery fast.
+
+**Optional fields**: `env`, `cwd`, `trust`, `timeout`, `includeTools`, `excludeTools`.
+
+---
+
+### OpenAI Codex CLI
+
+**Config file**: `~/.codex/config.toml` (global) or `.codex/config.toml` (project root)
+
+> Codex uses **TOML** format, not JSON.
+
+```toml
+[mcp_servers.music21]
+command = "uv"
+args = ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
+```
+
+Or use the CLI:
+
+```bash
+codex mcp add music21 -- uv run --directory /path/to/music21-mcp-server python -m music21_mcp.server_minimal
+```
+
+**Optional fields**: `env`, `cwd`, `startup_timeout_sec`, `tool_timeout_sec`, `enabled`, `required`, `enabled_tools`, `disabled_tools`.
+
+---
+
+### Qwen Code
+
+**Config file**: `.qwen/settings.json` (project root) or `~/.qwen/settings.json` (user-level)
+
+```json
+{
+  "mcpServers": {
+    "music21": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_gemini"],
+      "timeout": 30000
+    }
+  }
+}
+```
+
+Qwen uses the same JSON schema as Gemini CLI. Uses `server_gemini` for fast startup.
+
+**Optional fields**: `env`, `cwd`, `trust`, `timeout`, `includeTools`, `excludeTools`.
+
+---
+
+### VS Code (Copilot / MCP Extension)
+
+**Config file**: `.vscode/mcp.json` (project root) or VS Code settings
 
 ```json
 {
   "mcp": {
     "servers": {
-      "music21-analysis": {
-        "command": "python",
-        "args": ["-m", "music21_mcp.server_minimal"],
-        "env": {
-          "PYTHONPATH": "/path/to/music21-mcp-server/src"
-        }
+      "music21": {
+        "type": "stdio",
+        "command": "uv",
+        "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
       }
     }
   }
 }
 ```
 
-### Zed Editor
+---
 
-Add to your Zed settings:
+### Cursor IDE
 
 ```json
 {
-  "experimental": {
-    "mcp": {
-      "servers": {
-        "music21-analysis": {
-          "command": "python",
-          "args": ["-m", "music21_mcp.server_minimal"]
-        }
+  "mcp": {
+    "servers": {
+      "music21": {
+        "command": "uv",
+        "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
       }
     }
   }
 }
 ```
 
-### Continue.dev
+---
 
-Add to your Continue configuration:
+### Zed Editor
+
+Add to Zed settings:
+
+```json
+{
+  "context_servers": {
+    "music21": {
+      "command": {
+        "path": "uv",
+        "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
+      }
+    }
+  }
+}
+```
+
+---
+
+### Continue.dev
 
 ```json
 {
   "mcpServers": {
-    "music21-analysis": {
-      "command": "python",
-      "args": ["-m", "music21_mcp.server_minimal"]
+    "music21": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
     }
   }
 }
 ```
 
-## Platform-Specific Instructions
+---
+
+## Cross-Platform Comparison
+
+| Feature | Claude Code | Gemini CLI | Codex CLI | Qwen Code |
+|---------|-------------|------------|-----------|-----------|
+| Config format | JSON | JSON | TOML | JSON |
+| Config file | `.mcp.json` | `.gemini/settings.json` | `.codex/config.toml` | `.qwen/settings.json` |
+| Server module | `server_minimal` | `server_gemini` | `server_minimal` | `server_gemini` |
+| Transport | `"type": "stdio"` | `"command"` key | `command` key | `"command"` key |
+| CLI setup | `claude mcp add` | Manual | `codex mcp add` | Manual |
+| Env var syntax | `${VAR}` | `$VAR` | TOML `[env]` | `$VAR` |
+
+## Platform-Specific Installation
 
 ### macOS
 
 ```bash
-# Install Python using Homebrew (if not already installed)
-brew install python@3.11
-
-# Install the server
-pip3 install git+https://github.com/brightlikethelight/music21-mcp-server.git
-
-# Configure music21
-python3 -m music21.configure
-
-# Test installation
-python3 -m music21_mcp.server_minimal --help
+brew install python@3.11 uv
+git clone https://github.com/brightlikethelight/music21-mcp-server.git
+cd music21-mcp-server
+uv sync
+python -m music21.configure
 ```
 
 ### Linux (Ubuntu/Debian)
 
 ```bash
-# Install Python and dependencies
-sudo apt update
-sudo apt install python3 python3-pip python3-venv
-
-# Create virtual environment (recommended)
-python3 -m venv music21-mcp-env
-source music21-mcp-env/bin/activate
-
-# Install the server
-pip install git+https://github.com/brightlikethelight/music21-mcp-server.git
-
-# Configure music21
+sudo apt update && sudo apt install python3 python3-pip python3-venv
+curl -LsSf https://astral.sh/uv/install.sh | sh
+git clone https://github.com/brightlikethelight/music21-mcp-server.git
+cd music21-mcp-server
+uv sync
 python -m music21.configure
 ```
 
 ### Windows
 
 ```powershell
-# Install Python from python.org or use winget
 winget install Python.Python.3.11
-
-# Create virtual environment (recommended)
-python -m venv music21-mcp-env
-music21-mcp-env\Scripts\activate
-
-# Install the server
-pip install git+https://github.com/brightlikethelight/music21-mcp-server.git
-
-# Configure music21
+pip install uv
+git clone https://github.com/brightlikethelight/music21-mcp-server.git
+cd music21-mcp-server
+uv sync
 python -m music21.configure
-```
-
-## Docker Installation
-
-For containerized deployment:
-
-```dockerfile
-FROM python:3.11-slim
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install the server
-RUN pip install git+https://github.com/brightlikethelight/music21-mcp-server.git
-
-# Configure music21
-RUN python -m music21.configure
-
-# Expose MCP stdio interface
-CMD ["python", "-m", "music21_mcp.server_minimal"]
-```
-
-Build and run:
-
-```bash
-docker build -t music21-mcp-server .
-docker run -i music21-mcp-server
 ```
 
 ## Configuration Options
 
 ### Environment Variables
 
-- `MUSIC21_CORPUS_PATH`: Custom path for music21 corpus files
-- `MCP_LOG_LEVEL`: Set logging level (DEBUG, INFO, WARNING, ERROR)
-- `MCP_MAX_SCORES`: Maximum number of scores to keep in memory (default: 10)
-- `MCP_CACHE_SIZE`: Cache size for analysis results (default: 100MB)
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `MUSIC21_CORPUS_PATH` | Custom path for music21 corpus files | Auto-detected |
+| `MUSIC21_MCP_LOG_LEVEL` | Logging level (DEBUG, INFO, WARNING, ERROR) | INFO |
+| `MUSIC21_MAX_SCORES` | Maximum scores in memory | 100 |
+| `MUSIC21_MAX_MEMORY_MB` | Memory limit in MB | 512 |
+| `MUSIC21_MCP_TIMEOUT` | Tool timeout in seconds | 30 |
 
 ### Advanced Configuration
 
-Create a `.env` file in your project directory:
+Create a `.env` file in the project directory:
 
 ```env
 MUSIC21_CORPUS_PATH=/path/to/custom/corpus
-MCP_LOG_LEVEL=INFO
-MCP_MAX_SCORES=20
-MCP_CACHE_SIZE=200MB
-MCP_TIMEOUT=60
+MUSIC21_MCP_LOG_LEVEL=INFO
+MUSIC21_MAX_SCORES=20
+MUSIC21_MAX_MEMORY_MB=1024
 ```
 
 ## Verification
@@ -246,11 +312,13 @@ Test your installation:
 
 ```bash
 # Test basic functionality
-python -m music21_mcp.launcher test
+python -m music21_mcp.launcher demo
 
-# Test MCP server
+# Test MCP server starts
 python -m music21_mcp.server_minimal &
-echo '{"jsonrpc": "2.0", "method": "tools/list", "id": 1}' | python -m music21_mcp.server_minimal
+PID=$!
+sleep 2
+kill $PID
 
 # Test with sample score
 python -c "
@@ -263,75 +331,43 @@ print('Success!' if result['success'] else 'Failed!')
 
 ## Troubleshooting
 
-### Common Issues
+### "Module not found" errors
 
-#### "Module not found" errors
 ```bash
 # Ensure proper Python path
 export PYTHONPATH="/path/to/music21-mcp-server/src:$PYTHONPATH"
 
-# Or reinstall with pip -e for development
+# Or reinstall in editable mode
 pip install -e .
 ```
 
-#### Music21 corpus issues
+### Music21 corpus issues
+
 ```bash
-# Reconfigure music21
 python -m music21.configure
-
-# Or set manual corpus path
-export MUSIC21_CORPUS_PATH="/path/to/music21/corpus"
 ```
 
-#### Permission errors on macOS/Linux
-```bash
-# Use user installation
-pip install --user git+https://github.com/brightlikethelight/music21-mcp-server.git
-```
+### Server timeout on first call (Gemini/Qwen)
 
-#### Memory issues with large scores
-```bash
-# Increase memory limits
-export MCP_MAX_SCORES=5
-export MCP_CACHE_SIZE=50MB
-```
-
-### Logging and Diagnostics
-
-Enable detailed logging:
-
-```bash
-export MCP_LOG_LEVEL=DEBUG
-python -m music21_mcp.server_minimal
-```
-
-Check server health:
+The `server_gemini` module uses lazy initialization. The first tool call may take longer as it loads the full music21 library. Increase timeout if needed:
 
 ```json
 {
-  "jsonrpc": "2.0",
-  "method": "tools/call",
-  "params": {
-    "name": "health_check",
-    "arguments": {}
-  },
-  "id": 1
+  "mcpServers": {
+    "music21": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_gemini"],
+      "timeout": 60000
+    }
+  }
 }
 ```
 
-### Performance Optimization
-
-For better performance:
+### Memory issues with large scores
 
 ```bash
-# Install optional dependencies
-pip install music21-mcp-server[visualization,audio]
-
-# Use parallel processing
-export MCP_PARALLEL_PROCESSING=true
-
-# Optimize for memory usage
-export MCP_MEMORY_OPTIMIZATION=true
+export MUSIC21_MAX_SCORES=5
+export MUSIC21_MAX_MEMORY_MB=256
 ```
 
 ## Multiple Interface Support
@@ -349,41 +385,7 @@ python -m music21_mcp.launcher cli
 python -m music21_mcp.launcher
 ```
 
-## Updating
-
-To update to the latest version:
-
-```bash
-# Update from GitHub
-pip install --upgrade git+https://github.com/brightlikethelight/music21-mcp-server.git
-
-# Or if cloned locally
-cd music21-mcp-server
-git pull
-pip install --upgrade -e .
-```
-
-## Uninstalling
-
-```bash
-# Remove the package
-pip uninstall music21-mcp-server
-
-# Clean up configuration (optional)
-rm -rf ~/.music21rc
-```
-
 ## Support
 
 - **Issues**: https://github.com/brightlikethelight/music21-mcp-server/issues
 - **Discussions**: https://github.com/brightlikethelight/music21-mcp-server/discussions
-- **Email**: brightliu@college.harvard.edu
-
-## Next Steps
-
-After installation:
-
-1. Read the [MCP Tools Documentation](MCP_TOOLS.md) for detailed tool usage
-2. Check out [Example Usage Patterns](MCP_EXAMPLES.md) for common workflows
-3. Explore the [API Documentation](API.md) for advanced usage
-4. Join the [GitHub Discussions](https://github.com/brightlikethelight/music21-mcp-server/discussions) for community support

@@ -13,8 +13,8 @@
 
 Based on 2025 research showing **MCP has 40-50% production success rate**, this project provides **multiple pathways** to the same powerful music21 analysis functionality:
 
-- 📡 **MCP Server** - For Claude Desktop integration (when it works)
-- 🌐 **HTTP API** - For web applications (reliable backup) 
+- 📡 **MCP Server** - For AI assistant integration (Claude, Gemini, Codex, Qwen)
+- 🌐 **HTTP API** - For web applications (reliable backup)
 - 💻 **CLI Tools** - For automation (always works)
 - 🐍 **Python Library** - For direct programming access
 
@@ -74,25 +74,94 @@ python -m music21.configure
 python -m music21_mcp.launcher
 ```
 
-#### 📡 MCP Server (for Claude Desktop)
+#### 📡 MCP Server (for AI Assistants)
+
+Works with **Claude, Gemini, Codex, and Qwen**. See [MCP Installation Guide](docs/MCP_INSTALLATION.md) for detailed setup.
+
 ```bash
 # Start MCP server
 python -m music21_mcp.launcher mcp
+```
 
-# Configure Claude Desktop with:
-# ~/.config/claude-desktop/config.json
+**Quick setup per platform:**
+
+<details>
+<summary><b>Claude Code / Claude Desktop</b></summary>
+
+Add to `.mcp.json` in your project root (or use `claude mcp add`):
+
+```json
 {
   "mcpServers": {
-    "music21-analysis": {
-      "command": "python",
-      "args": ["-m", "music21_mcp.server_minimal"],
-      "env": {
-        "PYTHONPATH": "/path/to/music21-mcp-server/src"
-      }
+    "music21": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
     }
   }
 }
 ```
+
+Or via CLI:
+```bash
+claude mcp add music21 -- uv run --directory /path/to/music21-mcp-server python -m music21_mcp.server_minimal
+```
+</details>
+
+<details>
+<summary><b>Gemini CLI</b></summary>
+
+Add to `.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "music21": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_gemini"]
+    }
+  }
+}
+```
+
+Uses `server_gemini` with lazy initialization for faster tool discovery.
+</details>
+
+<details>
+<summary><b>OpenAI Codex CLI</b></summary>
+
+Add to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.music21]
+command = "uv"
+args = ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_minimal"]
+```
+
+Or via CLI:
+```bash
+codex mcp add music21 -- uv run --directory /path/to/music21-mcp-server python -m music21_mcp.server_minimal
+```
+</details>
+
+<details>
+<summary><b>Qwen Code</b></summary>
+
+Add to `.qwen/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "music21": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/music21-mcp-server", "python", "-m", "music21_mcp.server_gemini"]
+    }
+  }
+}
+```
+
+Uses `server_gemini` (same lazy-init format as Gemini CLI).
+</details>
 
 #### 🌐 HTTP API Server (for web apps)
 ```bash
