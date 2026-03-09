@@ -124,7 +124,7 @@ optional = true
 [tool.poetry.group.audio.dependencies]
 pydub = "^0.25.0"
 simpleaudio = "^1.0.4"
-soundfile = "^0.12.0"
+soundfile = "^0.13.1"
 
 [tool.poetry.group.visualization]
 optional = true
